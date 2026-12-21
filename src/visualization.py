@@ -1,7 +1,6 @@
-from matplotlib import pyplot as plt
-from matplotlib import dates as mpl_dates
-
 def plot_equity_curve(df):
+    from matplotlib import pyplot as plt
+    from matplotlib import dates as mpl_dates
 
     dates = df.index
     strat_equity = df['Equity']
@@ -30,6 +29,8 @@ def plot_equity_curve(df):
     plt.show()
 
 def plot_drawdown(df):
+    from matplotlib import pyplot as plt
+    from matplotlib import dates as mpl_dates
 
     max_drawdown_strat = ((df['Equity'] - df['Equity'].cummax()) / df['Equity'].cummax()) *100
     max_drawdown_bench = ((df['Benchmark_Equity'] - df['Benchmark_Equity'].cummax()) / df['Benchmark_Equity'].cummax()) *100 
@@ -60,6 +61,8 @@ def plot_drawdown(df):
     plt.show()
 
 def plot_trades(df, trades_df, start_date=None, end_date=None):
+    from matplotlib import pyplot as plt
+    from matplotlib import dates as mpl_dates
 
     plot_df = df.loc[start_date:end_date]
     plot_trades = trades_df.copy()
