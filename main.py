@@ -2,7 +2,6 @@ import pandas as pd
 from datetime import date, timedelta
 
 from src import strategy, backtester, performance, visualization, data
-from src.pdf_report import generate_pdf_report
 
 
 def run_backtest(
@@ -17,8 +16,9 @@ def run_backtest(
     if not ticker:
         raise ValueError("Please enter a valid stock ticker.")
 
-    custom_start = None
-    custom_end = None
+    years = {"1y": 1, "3y": 3, "5y": 5, "10y": 10}
+    window_start = None
+    window_end = None
 
     if period == "custom":
         if not start_date or not end_date:
@@ -26,57 +26,55 @@ def run_backtest(
                 "Start date and end date are required for a custom backtest."
             )
 
-        custom_start = date.fromisoformat(start_date)
-        custom_end = date.fromisoformat(end_date)
+        window_start = date.fromisoformat(start_date)
+        window_end = date.fromisoformat(end_date)
 
-        if custom_start >= custom_end:
+        if window_start >= window_end:
             raise ValueError("End date must be after the start date.")
 
-        if custom_end > date.today():
+        if window_end > date.today():
             raise ValueError("End date cannot be in the future.")
+    elif period in years:
+        window_end = date.today()
+        window_start = (
+            pd.Timestamp(window_end) - pd.DateOffset(years=years[period])
+        ).date()
+    elif period != "max":
+        raise ValueError("Please select a valid backtest period.")
 
-        warmup_start = (
-            custom_start - timedelta(days=365)
-        ).isoformat()
-
-        df = data.download_data(
-            start=warmup_start,
-            end=custom_end.isoformat(),
-            ticker=ticker
-        )
+    if period == "max":
+        df = data.download_data(period="max", ticker=ticker)
     else:
+        # Load an extra year so the 50-day average is ready on day one.
         df = data.download_data(
-            period=period,
+            start=(window_start - timedelta(days=365)).isoformat(),
+            end=window_end.isoformat(),
             ticker=ticker
         )
 
     data.validate_data(df, ticker=ticker)
+
+    # Calculate indicators and signals using warm-up data.
+    strategy.calculate_moving_averages(df)
+    strategy.generate_signals(df)
+
+    # Score only days where the 50-day average exists, so the strategy
+    # and the benchmark start on the same footing.
+    df = df.loc[df["MA_50"].notna()]
+
+    if period != "max":
+        df = df.loc[
+            (df.index >= pd.Timestamp(window_start)) &
+            (df.index <= pd.Timestamp(window_end))
+        ]
+
+    df = df.copy()
 
     if len(df) < 2:
         raise ValueError(
             "Not enough market data for this date range. "
             "Select a wider range."
         )
-
-    # Calculate indicators and signals using warm-up data.
-    strategy.calculate_moving_averages(df)
-    strategy.generate_signals(df)
-
-    if period == "custom":
-        start_timestamp = pd.Timestamp(custom_start)
-        end_timestamp = pd.Timestamp(custom_end)
-
-        # Restrict the actual backtest to the selected dates.
-        df = df.loc[
-            (df.index >= start_timestamp) &
-            (df.index <= end_timestamp)
-        ].copy()
-
-        if len(df) < 2:
-            raise ValueError(
-                "Not enough market data in the selected period. "
-                "Choose a wider range."
-            )
 
     # Start position tracking from the beginning of the
     # actual backtest period, not the warm-up period.
@@ -112,6 +110,8 @@ def run_backtest(
 
 
 if __name__ == "__main__":
+    from src.pdf_report import generate_pdf_report
+
     results = run_backtest(
         period="10y",
         initial_capital=100000,

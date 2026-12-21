@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 
 from main import run_backtest
-from src.pdf_report import generate_pdf_report
 from src import visualization
 
 app = Flask(__name__)
@@ -225,6 +224,9 @@ def run_backtest_route():
 @app.route("/download-report", methods=["POST"])
 def download_report_route():
     try:
+        # Loaded on first use so the app starts faster.
+        from src.pdf_report import generate_pdf_report
+
         data = request.get_json()
 
         if not isinstance(data, dict):
@@ -294,4 +296,16 @@ def download_report_route():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    import webbrowser
+
+    from werkzeug.serving import make_server
+
+    url = "http://127.0.0.1:5000"
+
+    # make_server() starts listening immediately, and all the slow imports
+    # above have already finished, so the browser cannot arrive too early.
+    server = make_server("127.0.0.1", 5000, app, threaded=True)
+
+    print(f"Backtester is ready at {url}")
+    webbrowser.open(url)
+    server.serve_forever()

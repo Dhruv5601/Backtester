@@ -48,7 +48,7 @@ These results are specific to this historical test and do not establish future p
 ### Requirements
 
 - Windows
-- Python
+- Python 3.11 or newer, added to PATH
 - Internet access to retrieve historical market data
 
 ### Run the Application
@@ -56,7 +56,7 @@ These results are specific to this historical test and do not establish future p
 1. Clone or download this repository.
 2. Open the project folder.
 3. Run `run.bat`.
-4. Follow any setup prompts and open the local dashboard address displayed in the terminal.
+4. Wait for first-time setup to finish (about 70 MB of downloads, once). The browser opens at http://127.0.0.1:5000 once the app is ready.
 
 If the launcher successfully creates the virtual environment, installs dependencies, and starts Flask, no separate manual installation should be necessary.
 
@@ -72,6 +72,7 @@ If the launcher successfully creates the virtual environment, installs dependenc
 ## Limitations
 
 - Historical backtests are not predictions of future returns.
+- Prices are not adjusted for dividends, so neither the strategy nor the benchmark includes dividend income.
 - Results depend on data quality, trading assumptions, and transaction-cost estimates.
 - The strategy does not model every real-world trading friction, including all possible slippage, liquidity constraints, taxes, or broker-specific fees.
 - The project is intended for research and educational use, not as financial advice.
